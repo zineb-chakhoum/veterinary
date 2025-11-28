@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - VetCare</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <script src="../js/firebase-config.js"></script>
+    <script src="../js/translations.js"></script>
+    <script src="../js/lang-switcher.js"></script>
+    <script src="../js/api.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .status-pending { background: #fef3c7; color: #92400e; }
+        .status-accepted { background: #d1fae5; color: #065f46; }
+        .status-declined { background: #fee2e2; color: #991b1b; }
+        .status-completed { background: #dbeafe; color: #1e40af; }
+        
+        /* Mobile Menu */
+        .mobile-menu {
+            transform: translateX(100%);
+            transition: transform 0.3s ease-in-out;
+        }
+        .mobile-menu.active {
+            transform: translateX(0);
+        }
+        
+        /* Scrollbar Styling */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #9333ea;
+            border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: #7e22ce;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header -->
+    <header class="bg-white shadow-md sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-3 sm:py-4">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <span class="material-icons text-purple-600 text-2xl sm:text-3xl md:text-4xl">pets</span>
+                    <div>
+                        <h1 class="text-base sm:text-xl md:text-2xl font-bold text-gray-800" data-i18n="dashboard.title">لوحة التحكم</h1>
+                        <p class="text-[10px] sm:text-xs md:text-sm text-gray-600 truncate max-w-[120px] sm:max-w-none" id="adminEmail"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 sm:gap-3 md:gap-4">
+                    <!-- Mobile Menu Button -->
+                    <button onclick="toggleMobileMenu()" class="md:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition">
+                        <span class="material-icons text-xl">menu</span>
+                    </button>
+                    
+                    <!-- Desktop Actions -->
+                    <div class="hidden md:flex items-center gap-3">
+                        <!-- Language Switcher -->
+                        <div class="lang-switcher">
+                            <button onclick="toggleLangMenu()" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition font-medium text-xs sm:text-sm">
+                                <span class="material-icons text-base sm:text-lg">language</span>
+                                <span id="currentLang">عربية</span>
+                            </button>
+                            <div id="langDropdown" class="lang-dropdown">
+                                <div class="lang-option active" onclick="changeLang('ar', 'عربية')">
+                                    <span>🇸🇦</span>
+                                    <span>عربية</span>
+                                </div>
+                                <div class="lang-option" onclick="changeLang('fr', 'Français')">
+                                    <span>🇫🇷</span>
+                                    <span>Français</span>
+                                </div>
+                                <div class="lang-option" onclick="changeLang('en', 'English')">
+                                    <span>🇬🇧</span>
+                                    <span>English</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="logout()" class="flex items-center gap-2 bg-red-600 text-white px-4 sm:px-6 py-2 sm:py-3 rounded-lg sm:rounded-xl font-semibold hover:bg-red-700 transition text-xs sm:text-sm">
+                            <span class="material-icons text-base sm:text-xl">logout</span>
+                            <span data-i18n="dashboard.logout">تسجيل الخروج</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu Overlay -->
+    <div id="mobileMenuOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden md:hidden" onclick="toggleMobileMenu()"></div>
+    
+    <!-- Mobile Menu Sidebar -->
+    <div id="mobileMenu" class="mobile-menu fixed top-0 right-0 h-full w-64 bg-white shadow-2xl z-50 md:hidden">
+        <div class="p-4 border-b border-gray-200 flex justify-between items-center">
+            <h3 class="text-lg font-bold text-gray-800">القائمة</h3>
+            <button onclick="toggleMobileMenu()" class="text-gray-400 hover:text-gray-600">
+                <span class="material-icons">close</span>
+            </button>
+        </div>
+        <div class="p-4 space-y-3">
+            <!-- Language Options -->
+            <div class="pb-3 border-b border-gray-200">
+                <p class="text-xs font-semibold text-gray-500 mb-2 uppercase">اللغة</p>
+                <button onclick="changeLang('ar', 'عربية'); toggleMobileMenu();" class="flex items-center gap-2 w-full text-gray-700 hover:bg-purple-50 py-2 px-3 rounded-lg transition">
+                    <span class="text-xl">🇸🇦</span>
+                    <span>عربية</span>
+                </button>
+                <button onclick="changeLang('fr', 'Français'); toggleMobileMenu();" class="flex items-center gap-2 w-full text-gray-700 hover:bg-purple-50 py-2 px-3 rounded-lg transition">
+                    <span class="text-xl">🇫🇷</span>
+                    <span>Français</span>
+                </button>
+                <button onclick="changeLang('en', 'English'); toggleMobileMenu();" class="flex items-center gap-2 w-full text-gray-700 hover:bg-purple-50 py-2 px-3 rounded-lg transition">
+                    <span class="text-xl">🇬🇧</span>
+                    <span>English</span>
+                </button>
+            </div>
+            <!-- Logout -->
+            <button onclick="logout()" class="flex items-center justify-center gap-2 w-full bg-red-600 text-white py-3 px-4 rounded-lg font-semibold hover:bg-red-700 transition">
+                <span class="material-icons">logout</span>
+                <span data-i18n="dashboard.logout">تسجيل الخروج</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 py-4 sm:py-6 lg:py-8">
+        
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-6 mb-4 sm:mb-6 md:mb-8">
+            <div class="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 shadow-lg border-l-4 border-yellow-500">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <p class="text-gray-600 text-[10px] sm:text-xs md:text-sm font-semibold" data-i18n="dashboard.pending">قيد الانتظار</p>
+                        <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800" id="pendingCount">0</p>
+                    </div>
+                    <span class="material-icons text-yellow-500 text-2xl sm:text-4xl md:text-5xl">schedule</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 shadow-lg border-l-4 border-green-500">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <p class="text-gray-600 text-[10px] sm:text-xs md:text-sm font-semibold" data-i18n="dashboard.accepted">مقبول</p>
+                        <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800" id="acceptedCount">0</p>
+                    </div>
+                    <span class="material-icons text-green-500 text-2xl sm:text-4xl md:text-5xl">check_circle</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 shadow-lg border-l-4 border-blue-500">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <p class="text-gray-600 text-[10px] sm:text-xs md:text-sm font-semibold" data-i18n="dashboard.completed">مكتمل</p>
+                        <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800" id="completedCount">0</p>
+                    </div>
+                    <span class="material-icons text-blue-500 text-2xl sm:text-4xl md:text-5xl">task_alt</span>
+                </div>
+            </div>
+            <div class="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 shadow-lg border-l-4 border-red-500">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center sm:justify-between gap-2">
+                    <div>
+                        <p class="text-gray-600 text-[10px] sm:text-xs md:text-sm font-semibold" data-i18n="dashboard.declined">مرفوض</p>
+                        <p class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800" id="declinedCount">0</p>
+                    </div>
+                    <span class="material-icons text-red-500 text-2xl sm:text-4xl md:text-5xl">cancel</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="bg-white rounded-xl sm:rounded-2xl p-3 sm:p-4 shadow-lg mb-4 sm:mb-6 overflow-x-auto custom-scrollbar">
+            <div class="flex gap-2 min-w-max sm:min-w-0 sm:flex-wrap">
+                <button onclick="filterAppointments('all')" class="filter-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 bg-purple-600 text-white rounded-lg sm:rounded-xl font-semibold text-xs sm:text-sm whitespace-nowrap" data-i18n="dashboard.all">الكل</button>
+                <button onclick="filterAppointments('pending')" class="filter-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded-lg sm:rounded-xl font-semibold hover:bg-gray-300 text-xs sm:text-sm whitespace-nowrap" data-i18n="dashboard.pending">قيد الانتظار</button>
+                <button onclick="filterAppointments('accepted')" class="filter-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded-lg sm:rounded-xl font-semibold hover:bg-gray-300 text-xs sm:text-sm whitespace-nowrap" data-i18n="dashboard.accepted">مقبول</button>
+                <button onclick="filterAppointments('completed')" class="filter-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded-lg sm:rounded-xl font-semibold hover:bg-gray-300 text-xs sm:text-sm whitespace-nowrap" data-i18n="dashboard.completed">مكتمل</button>
+                <button onclick="filterAppointments('declined')" class="filter-btn px-3 sm:px-4 md:px-6 py-1.5 sm:py-2 bg-gray-200 text-gray-700 rounded-lg sm:rounded-xl font-semibold hover:bg-gray-300 text-xs sm:text-sm whitespace-nowrap" data-i18n="dashboard.declined">مرفوض</button>
+            </div>
+        </div>
+
+        <!-- Appointments List -->
+        <div class="bg-white rounded-xl sm:rounded-2xl shadow-lg overflow-hidden">
+            <div class="p-3 sm:p-4 md:p-6 border-b border-gray-200">
+                <h2 class="text-lg sm:text-xl md:text-2xl font-bold text-gray-800" data-i18n="dashboard.appointments">المواعيد</h2>
+            </div>
+            <div id="appointmentsList" class="divide-y divide-gray-200"></div>
+        </div>
+
+    </main>
+
+    <!-- Appointment Details Modal -->
+    <div id="detailsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-3 sm:p-4">
+        <div class="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+            <div class="flex justify-between items-start mb-4 sm:mb-6">
+                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold text-gray-800" data-i18n="dashboard.appointment.details">تفاصيل الموعد</h2>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <span class="material-icons text-2xl sm:text-3xl">close</span>
+                </button>
+            </div>
+            
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Check if admin is logged in
+        if (!sessionStorage.getItem('adminLoggedIn')) {
+            window.location.href = 'login.html';
+        }
+
+        // Display admin email
+        document.getElementById('adminEmail').textContent = sessionStorage.getItem('adminEmail');
+
+        // Initialize Firebase when page loads
+        if (typeof firebase !== 'undefined' && window.firebaseDB) {
+            window.firebaseDB.init();
+            console.log('🔥 Firebase initialized for admin dashboard');
+        }
+
+        // Sample appointments data (in production, this would come from a database)
+        let appointments = [];
+        
+        async function loadAppointments() {
+            try {
+                const result = await api.getAllAppointments();
+                if (result.success) {
+                    appointments = result.appointments.map(apt => ({
+                        id: apt.id || apt._id,
+                        service: apt.service,
+                        date: apt.date,
+                        time: apt.time,
+                        petType: apt.petType,
+                        ownerName: apt.ownerName,
+                        ownerPhone: apt.phone,
+                        ownerEmail: apt.email,
+                        petName: apt.petName,
+                        petAge: apt.age || 'N/A',
+                        petBreed: apt.breed || 'N/A',
+                        petWeight: apt.weight || 'N/A',
+                        notes: apt.notes || 'No additional notes',
+                        status: apt.status,
+                        adminNotes: apt.adminNotes || ''
+                    }));
+                    renderAppointments();
+                    console.log('Loaded appointments:', appointments);
+                }
+            } catch (error) {
+                console.error('Error loading appointments:', error);
+                alert('Error loading appointments: ' + error.message);
+            }
+        }
+        
+        // Load appointments on page load
+        loadAppointments();
+
+        let currentFilter = 'all';
+
+        function renderAppointments() {
+            const container = document.getElementById('appointmentsList');
+            const savedLang = localStorage.getItem('selectedLang') || 'ar';
+            const t = translations[savedLang];
+            
+            // Sort appointments: pending > accepted > declined > completed
+            const statusOrder = { 'pending': 1, 'accepted': 2, 'declined': 3, 'completed': 4 };
+            const sortedAppointments = [...appointments].sort((a, b) => {
+                return statusOrder[a.status] - statusOrder[b.status];
+            });
+            
+            const filtered = currentFilter === 'all' 
+                ? sortedAppointments 
+                : sortedAppointments.filter(apt => apt.status === currentFilter);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="p-6 text-center text-gray-500">${t['dashboard.no.appointments']}</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(apt => `
+                <div class="p-3 sm:p-4 md:p-6 hover:bg-gray-50 transition">
+                    <div class="flex flex-col gap-3 sm:gap-4">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                                <span class="px-2 sm:px-3 py-1 rounded-full text-[10px] sm:text-xs font-semibold status-${apt.status}">${t['dashboard.' + apt.status]?.toUpperCase() || apt.status.toUpperCase()}</span>
+                                <span class="text-gray-500 text-xs sm:text-sm">#${apt.id}</span>
+                            </div>
+                            <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-1 sm:mb-2">${apt.ownerName} - ${apt.petName}</h3>
+                            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-4 text-xs sm:text-sm text-gray-600">
+                                <span class="flex items-center gap-1"><span class="material-icons text-sm">calendar_today</span> ${apt.date}</span>
+                                <span class="flex items-center gap-1"><span class="material-icons text-sm">schedule</span> ${apt.time}</span>
+                                <span class="flex items-center gap-1"><span class="material-icons text-sm">medical_services</span> <span class="truncate max-w-[100px] sm:max-w-none">${apt.service}</span></span>
+                                <span class="flex items-center gap-1"><span class="material-icons text-sm">pets</span> ${apt.petType}</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            ${apt.status === 'pending' ? `
+                                <button onclick="updateStatus(${apt.id}, 'accepted')" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span class="material-icons text-sm">check</span>
+                                    <span class="hidden sm:inline">${t['dashboard.accept']}</span>
+                                </button>
+                                <button onclick="updateStatus(${apt.id}, 'declined')" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 transition text-xs sm:text-sm flex items-center justify-center gap-1">
+                                    <span class="material-icons text-sm">close</span>
+                                    <span class="hidden sm:inline">${t['dashboard.decline']}</span>
+                                </button>
+                            ` : ''}
+                            ${apt.status === 'accepted' ? `
+                                <button onclick="updateStatus(${apt.id}, 'completed')" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 transition text-xs sm:text-sm">
+                                    ${t['dashboard.mark.complete']}
+                                </button>
+                            ` : ''}
+                            <button onclick="showDetails(${apt.id})" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-purple-600 text-white rounded-lg font-semibold hover:bg-purple-700 transition text-xs sm:text-sm">
+                                ${t['dashboard.view.details']}
+                            </button>
+                            <button onclick="deleteAppointment(${apt.id})" class="flex-1 sm:flex-none px-3 sm:px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md hover:shadow-lg">
+                                <span class="material-icons text-base">delete_outline</span>
+                                <span class="hidden sm:inline">${t['dashboard.delete']}</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            updateStats();
+        }
+
+        function updateStats() {
+            document.getElementById('pendingCount').textContent = appointments.filter(a => a.status === 'pending').length;
+            document.getElementById('acceptedCount').textContent = appointments.filter(a => a.status === 'accepted').length;
+            document.getElementById('completedCount').textContent = appointments.filter(a => a.status === 'completed').length;
+            document.getElementById('declinedCount').textContent = appointments.filter(a => a.status === 'declined').length;
+        }
+
+        function filterAppointments(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
+            event.target.classList.remove('bg-gray-200', 'text-gray-700');
+            event.target.classList.add('bg-purple-600', 'text-white');
+            renderAppointments();
+        }
+
+        async function updateStatus(id, newStatus) {
+            try {
+                const result = await api.updateAppointmentStatus(id, newStatus);
+                if (result.success) {
+                    const apt = appointments.find(a => a.id === id);
+                    if (apt) {
+                        apt.status = newStatus;
+                        renderAppointments();
+                    }
+                    const savedLang = localStorage.getItem('selectedLang') || 'ar';
+                    const t = translations[savedLang];
+                    alert(t['dashboard.appointment.updated']);
+                } else {
+                    alert('Error updating status: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error connecting to server');
+            }
+        }
+
+        function showDetails(id) {
+            const apt = appointments.find(a => a.id === id);
+            if (!apt) return;
+
+            const savedLang = localStorage.getItem('selectedLang') || 'ar';
+            const t = translations[savedLang];
+            
+            const modal = document.getElementById('detailsModal');
+            const content = document.getElementById('modalContent');
+            
+            content.innerHTML = `
+                <div class="space-y-4 sm:space-y-6">
+                    <div class="flex items-center justify-between p-3 sm:p-4 bg-gray-50 rounded-lg sm:rounded-xl">
+                        <span class="text-gray-600 font-semibold text-xs sm:text-sm">${t['dashboard.status']}:</span>
+                        <span class="px-2 sm:px-4 py-1 sm:py-2 rounded-full text-xs sm:text-sm font-semibold status-${apt.status}">${t['dashboard.' + apt.status]?.toUpperCase() || apt.status.toUpperCase()}</span>
+                    </div>
+
+                    <div class="border-t pt-4 sm:pt-6">
+                        <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">${t['dashboard.owner.info']}</h3>
+                        <div class="space-y-2 sm:space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.name']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.ownerName}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.phone']}:</span>
+                                <a href="tel:${apt.ownerPhone}" class="font-semibold text-purple-600 text-sm sm:text-base" dir="ltr">${apt.ownerPhone}</a>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.email']}:</span>
+                                <a href="mailto:${apt.ownerEmail}" class="font-semibold text-purple-600 text-sm sm:text-base break-all">${apt.ownerEmail}</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t pt-4 sm:pt-6">
+                        <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">${t['dashboard.pet.info']}</h3>
+                        <div class="space-y-2 sm:space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.name']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.petName}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.type']}:</span>
+                                <span class="font-semibold capitalize text-sm sm:text-base">${apt.petType}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.age']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.petAge}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.breed']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.petBreed}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.weight']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.petWeight}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t pt-4 sm:pt-6">
+                        <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">${t['dashboard.appointment.details']}</h3>
+                        <div class="space-y-2 sm:space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.service']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.service}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.date']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.date}</span>
+                            </div>
+                            <div class="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-0">
+                                <span class="text-gray-600 text-xs sm:text-sm">${t['dashboard.time']}:</span>
+                                <span class="font-semibold text-sm sm:text-base">${apt.time}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border-t pt-4 sm:pt-6">
+                        <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">${t['dashboard.notes']}</h3>
+                        <p class="text-gray-700 bg-gray-50 p-3 sm:p-4 rounded-lg sm:rounded-xl text-xs sm:text-sm">${apt.notes || t['dashboard.no.appointments']}</p>
+                    </div>
+
+                    <div class="border-t pt-4 sm:pt-6">
+                        <h3 class="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">${t['dashboard.notes']} (${t['admin.panel']})</h3>
+                        <textarea id="adminNotesInput" rows="3" class="w-full px-3 sm:px-4 py-2 sm:py-3 border-2 border-gray-200 rounded-lg sm:rounded-xl focus:border-purple-600 focus:outline-none text-xs sm:text-sm" placeholder="${t['dashboard.notes']}...">${apt.adminNotes}</textarea>
+                        <button onclick="saveNotes(${apt.id})" class="mt-2 sm:mt-3 w-full bg-purple-600 text-white py-2 sm:py-3 rounded-lg sm:rounded-xl font-semibold hover:bg-purple-700 transition text-xs sm:text-sm">
+                            ${t['appt.submit']}
+                        </button>
+                    </div>
+
+                    ${apt.status === 'pending' ? `
+                        <div class="flex flex-col sm:flex-row gap-2 sm:gap-3 pt-4 sm:pt-6">
+                            <button onclick="updateStatus(${apt.id}, 'accepted'); closeModal();" class="flex-1 bg-green-600 text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-semibold hover:bg-green-700 transition text-xs sm:text-sm">
+                                ${t['dashboard.accept']}
+                            </button>
+                            <button onclick="updateStatus(${apt.id}, 'declined'); closeModal();" class="flex-1 bg-red-600 text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-semibold hover:bg-red-700 transition text-xs sm:text-sm">
+                                ${t['dashboard.decline']}
+                            </button>
+                        </div>
+                    ` : ''}
+                    
+                    ${apt.status === 'accepted' ? `
+                        <button onclick="updateStatus(${apt.id}, 'completed'); closeModal();" class="w-full bg-blue-600 text-white py-3 sm:py-4 rounded-lg sm:rounded-xl font-semibold hover:bg-blue-700 transition mt-4 sm:mt-6 text-xs sm:text-sm">
+                            ${t['dashboard.mark.complete']}
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('detailsModal').classList.add('hidden');
+        }
+
+        function saveNotes(id) {
+            const apt = appointments.find(a => a.id === id);
+            const notes = document.getElementById('adminNotesInput').value;
+            if (apt) {
+                apt.adminNotes = notes;
+                localStorage.setItem('appointments', JSON.stringify(appointments));
+                alert('Notes saved successfully!');
+            }
+        }
+
+        async function deleteAppointment(id) {
+            const savedLang = localStorage.getItem('selectedLang') || 'ar';
+            const t = translations[savedLang];
+            const confirmMsg = savedLang === 'ar' ? 'هل أنت متأكد من حذف هذا الموعد؟' : 
+                              savedLang === 'fr' ? 'Êtes-vous sûr de vouloir supprimer ce rendez-vous ?' : 
+                              'Are you sure you want to delete this appointment?';
+            
+            if (confirm(confirmMsg)) {
+                try {
+                    const result = await api.deleteAppointment(id);
+                    if (result.success) {
+                        appointments = appointments.filter(a => a.id !== id);
+                        renderAppointments();
+                        const successMsg = savedLang === 'ar' ? 'تم حذف الموعد بنجاح' : 
+                                          savedLang === 'fr' ? 'Rendez-vous supprimé avec succès' : 
+                                          'Appointment deleted successfully';
+                        alert(successMsg);
+                    } else {
+                        alert('Error deleting appointment: ' + result.error);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Error connecting to server');
+                }
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('adminLoggedIn');
+            sessionStorage.removeItem('adminEmail');
+            window.location.href = 'login.html';
+        }
+
+        // Mobile Menu Toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            const overlay = document.getElementById('mobileMenuOverlay');
+            menu.classList.toggle('active');
+            overlay.classList.toggle('hidden');
+        }
+
+        // Initialize
+        renderAppointments();
+    </script>
+
+</body>
+</html>

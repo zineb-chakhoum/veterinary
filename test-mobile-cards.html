@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile Layout Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <style>
+        .service-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .service-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-2xl font-bold mb-4 text-center">Mobile Service Cards Test</h1>
+        <p class="text-center mb-6 text-gray-600">Resize your browser to see mobile view (make it narrow)</p>
+        
+        <div class="bg-white rounded-2xl p-8 shadow-xl">
+            <h2 class="text-xl font-bold mb-4">✅ New Fixed Version (Equal Heights)</h2>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+                <div class="service-card glass-card p-3 sm:p-4 rounded-xl border-2 border-purple-200 min-h-[140px] flex items-center">
+                    <div class="flex flex-col items-center text-center w-full">
+                        <span class="material-icons text-purple-600 text-3xl sm:text-4xl mb-1 sm:mb-2">medical_services</span>
+                        <h3 class="text-sm sm:text-base md:text-lg font-semibold mb-1">استشارة عامة</h3>
+                        <p class="text-xs font-bold mt-auto">المدة: 30د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-3 sm:p-4 rounded-xl border-2 border-purple-200 min-h-[140px] flex items-center">
+                    <div class="flex flex-col items-center text-center w-full">
+                        <span class="material-icons text-purple-600 text-3xl sm:text-4xl mb-1 sm:mb-2">vaccines</span>
+                        <h3 class="text-sm sm:text-base md:text-lg font-semibold mb-1">التطعيمات</h3>
+                        <p class="text-xs font-bold mt-auto">المدة: 20د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-3 sm:p-4 rounded-xl border-2 border-purple-200 min-h-[140px] flex items-center">
+                    <div class="flex flex-col items-center text-center w-full">
+                        <span class="material-icons text-purple-600 text-3xl sm:text-4xl mb-1 sm:mb-2">local_hospital</span>
+                        <h3 class="text-sm sm:text-base md:text-lg font-semibold mb-1">استشارة جراحية</h3>
+                        <p class="text-xs font-bold mt-auto">المدة: 45د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-3 sm:p-4 rounded-xl border-2 border-red-200 min-h-[140px] flex items-center">
+                    <div class="flex flex-col items-center text-center w-full">
+                        <span class="material-icons text-red-600 text-3xl sm:text-4xl mb-1 sm:mb-2">emergency</span>
+                        <h3 class="text-sm sm:text-base md:text-lg font-semibold mb-1">رعاية الطوارئ</h3>
+                        <p class="text-xs font-bold text-red-600 mt-auto">اتصل: 0669731744</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 bg-white rounded-2xl p-8 shadow-xl">
+            <h2 class="text-xl font-bold mb-4">❌ Old Version (Unequal Heights)</h2>
+            <div class="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-4">
+                <div class="service-card glass-card p-4 rounded-xl border-2 border-purple-200">
+                    <div class="flex flex-col items-center text-center">
+                        <span class="material-icons text-purple-600 text-4xl mb-2">medical_services</span>
+                        <h3 class="text-base md:text-lg font-semibold mb-1">استشارة عامة</h3>
+                        <p class="text-xs md:text-sm font-bold">المدة: 30د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-4 rounded-xl border-2 border-purple-200">
+                    <div class="flex flex-col items-center text-center">
+                        <span class="material-icons text-purple-600 text-4xl mb-2">vaccines</span>
+                        <h3 class="text-base md:text-lg font-semibold mb-1">التطعيمات</h3>
+                        <p class="text-xs md:text-sm font-bold">المدة: 20د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-4 rounded-xl border-2 border-purple-200">
+                    <div class="flex flex-col items-center text-center">
+                        <span class="material-icons text-purple-600 text-4xl mb-2">local_hospital</span>
+                        <h3 class="text-base md:text-lg font-semibold mb-1">استشارة جراحية</h3>
+                        <p class="text-xs md:text-sm font-bold">المدة: 45د</p>
+                    </div>
+                </div>
+                <div class="service-card glass-card p-4 rounded-xl border-2 border-red-200">
+                    <div class="flex flex-col items-center text-center">
+                        <span class="material-icons text-red-600 text-4xl mb-2">emergency</span>
+                        <h3 class="text-base md:text-lg font-semibold mb-1">رعاية الطوارئ</h3>
+                        <p class="text-xs md:text-sm font-bold text-red-600">اتصل: 0669731744</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-6 p-4 bg-blue-50 rounded-lg">
+            <p class="text-sm text-blue-800">
+                <strong>Key Differences:</strong><br>
+                • New version has <code>min-h-[140px]</code> = all cards same height<br>
+                • New version has <code>flex items-center</code> = content centered vertically<br>
+                • New version has <code>mt-auto</code> on duration = duration pushed to bottom<br>
+                • Smaller icons and text on mobile, scales up on larger screens
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Appointment - Dr. Ahmed Gourine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    
+    <script src="js/firebase-config.js"></script>
+    <script src="js/translations.js"></script>
+    <script src="js/lang-switcher.js"></script>
+    <script src="js/api.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .hero-bg {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.95) 0%, rgba(118, 75, 162, 0.95) 100%);
+        }
+        .paw-pattern {
+            background-image: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23667eea' fill-opacity='0.03'%3E%3Cpath d='M0 0h80v80H0V0zm20 20v40h40V20H20zm20 35a15 15 0 1 1 0-30 15 15 0 0 1 0 30z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+        .step-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .step-completed {
+            background: #10b981;
+            color: white;
+        }
+        .step-inactive {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .time-slot {
+            transition: all 0.3s ease;
+        }
+        .time-slot:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+        }
+        .time-slot.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+        .service-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+        .service-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.2);
+        }
+        .service-card.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+        .service-card.selected .service-icon {
+            color: white !important;
+        }
+        .service-card.selected .text-gray-600 {
+            color: rgba(255, 255, 255, 0.9) !important;
+        }
+        .mobile-menu {
+            display: none;
+        }
+        .mobile-menu.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 paw-pattern">
+    
+    <!-- Navigation -->
+    <nav class="glass-effect shadow-lg fixed w-full z-50 border-b border-purple-100">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8">
+            <div class="flex justify-between items-center h-16 md:h-20">
+                <a href="index.html" class="flex items-center gap-2 md:gap-3">
+                    <span class="material-icons text-purple-600 text-2xl md:text-4xl">pets</span>
+                    <div>
+                        <span class="text-sm md:text-2xl font-bold text-gray-800 block">Dr. Ahmed Gourine</span>
+                        <span class="text-[10px] md:text-xs text-gray-600 hidden sm:block">Veterinary Care</span>
+                    </div>
+                </a>
+                <a href="tel:0669731744" class="hidden md:flex items-center text-red-600 font-semibold">
+                    <span class="material-icons mr-1">phone</span>
+                    <span dir="ltr">0669731744</span>
+                </a>
+                <!-- Language Switcher -->
+                <div class="lang-switcher hidden md:block">
+                    <button onclick="toggleLangMenu()" class="flex items-center gap-1 px-3 py-2 rounded-full bg-purple-100 text-purple-700 hover:bg-purple-200 transition font-medium text-sm">
+                        <span class="material-icons text-lg">language</span>
+                        <span id="currentLang">عربية</span>
+                    </button>
+                    <div id="langDropdown" class="lang-dropdown">
+                        <div class="lang-option active" onclick="changeLang('ar', 'عربية')">
+                            <span>🇸🇦</span>
+                            <span>عربية</span>
+                        </div>
+                        <div class="lang-option" onclick="changeLang('fr', 'Français')">
+                            <span>🇫🇷</span>
+                            <span>Français</span>
+                        </div>
+                        <div class="lang-option" onclick="changeLang('en', 'English')">
+                            <span>🇬🇧</span>
+                            <span>English</span>
+                        </div>
+                    </div>
+                </div>
+                <a href="index.html" class="hidden md:flex items-center bg-purple-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-purple-700 transition">
+                    <span class="material-icons mr-2 text-lg">home</span>
+                    <span data-i18n="nav.home">الرئيسية</span>
+                </a>
+                <a href="admin/login.html" class="hidden md:flex items-center bg-gray-800 text-white px-4 py-2 rounded-full font-semibold hover:bg-gray-900 transition">
+                    <span class="material-icons mr-2 text-lg">admin_panel_settings</span>
+                    <span data-i18n="nav.admin">المسؤول</span>
+                </a>
+                <button onclick="toggleMobileMenu()" class="md:hidden text-gray-700 p-2">
+                    <span class="material-icons text-3xl">menu</span>
+                </button>
+            </div>
+            <div id="mobileMenu" class="mobile-menu md:hidden pb-4">
+                <div class="flex flex-col space-y-3">
+                    <a href="index.html" class="text-gray-700 hover:text-purple-600 py-2" data-i18n="nav.home">الرئيسية</a>
+                    <a href="index.html#services" class="text-gray-700 hover:text-purple-600 py-2" data-i18n="nav.services">الخدمات</a>
+                    <a href="blog.html" class="text-gray-700 hover:text-purple-600 py-2" data-i18n="nav.blog">المدونة</a>
+                    <a href="tel:0669731744" class="flex items-center text-red-600 font-semibold py-2">
+                        <span class="material-icons mr-2">local_phone</span>
+                        <span dir="ltr">0669731744</span>
+                    </a>
+                    <a href="admin/login.html" class="bg-gray-800 text-white px-6 py-3 rounded-full text-center font-semibold hover:bg-gray-900 transition flex items-center justify-center mt-2">
+                        <span class="material-icons mr-2">admin_panel_settings</span>
+                        <span data-i18n="nav.admin">المسؤول</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero-bg pt-24 sm:pt-28 md:pt-32 pb-10 sm:pb-12 md:pb-16">
+        <div class="max-w-4xl mx-auto px-4 text-center text-white">
+            <span class="material-icons text-4xl sm:text-5xl md:text-6xl mb-2 sm:mb-3 md:mb-4">calendar_month</span>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold mb-2 sm:mb-3 md:mb-4" data-i18n="appt.title">احجز موعد</h1>
+            <p class="text-sm sm:text-base md:text-xl text-purple-100" data-i18n="appt.subtitle">جدولة زيارتك معنا</p>
+        </div>
+    </section>
+
+    <!-- Progress Steps -->
+    <div class="max-w-4xl mx-auto px-4 -mt-6 sm:-mt-8 mb-8 sm:mb-12">
+        <div class="glass-card rounded-xl sm:rounded-2xl p-3 sm:p-4 md:p-6 shadow-xl border border-purple-100">
+            <div class="flex justify-between items-center">
+                <div class="flex flex-col items-center flex-1">
+                    <div id="step1-indicator" class="step-active w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm sm:text-base md:text-lg mb-1 sm:mb-2">
+                        1
+                    </div>
+                    <p class="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-700 text-center leading-tight" data-i18n="appt.step1">اختر الخدمة</p>
+                </div>
+                <div class="flex-1 h-0.5 sm:h-1 bg-gray-300 mx-1 sm:mx-2 md:mx-4 self-center" style="max-width: 60px;"></div>
+                <div class="flex flex-col items-center flex-1">
+                    <div id="step2-indicator" class="step-inactive w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm sm:text-base md:text-lg mb-1 sm:mb-2">
+                        2
+                    </div>
+                    <p class="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-700 text-center leading-tight" data-i18n="appt.step2">التاريخ والوقت</p>
+                </div>
+                <div class="flex-1 h-0.5 sm:h-1 bg-gray-300 mx-1 sm:mx-2 md:mx-4 self-center" style="max-width: 60px;"></div>
+                <div class="flex flex-col items-center flex-1">
+                    <div id="step3-indicator" class="step-inactive w-8 h-8 sm:w-10 sm:h-10 md:w-12 md:h-12 rounded-full flex items-center justify-center font-bold text-sm sm:text-base md:text-lg mb-1 sm:mb-2">
+                        3
+                    </div>
+                    <p class="text-[10px] sm:text-xs md:text-sm font-semibold text-gray-700 text-center leading-tight" data-i18n="appt.step3">معلوماتك</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form Container -->
+    <div class="max-w-4xl mx-auto px-4 pb-20">
+        <form id="appointmentForm" class="space-y-8">
+            
+            <!-- Step 1: Select Service -->
+            <div id="step1" class="glass-card rounded-2xl p-4 sm:p-8 shadow-xl border border-purple-100">
+                <h2 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center">
+                    <span class="material-icons text-purple-600 mr-2 sm:mr-3 text-3xl sm:text-4xl">medical_services</span>
+                    <span data-i18n="appt.select.service">اختر خدمة</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4 md:gap-4">
+                    <div class="service-card glass-card p-2 sm:p-3 md:p-4 rounded-lg sm:rounded-xl border-2 border-purple-200 min-h-[120px] sm:min-h-[140px] flex items-center justify-center" onclick="selectService(event, 'consultation')">
+                        <div class="flex flex-col items-center text-center w-full space-y-1">
+                            <span class="material-icons service-icon text-purple-600 text-2xl sm:text-3xl md:text-4xl">medical_services</span>
+                            <h3 class="text-xs sm:text-sm md:text-base lg:text-lg font-semibold leading-tight" data-i18n="appt.service.consultation">استشارة عامة</h3>
+                            <p class="text-xs text-gray-600 service-desc hidden md:block" data-i18n="appt.service.consultation.desc">فحص صحي ورعاية وقائية</p>
+                            <p class="text-[10px] sm:text-xs font-bold service-duration"><span data-i18n="appt.duration">المدة</span>: 30<span data-i18n="appt.min">د</span></p>
+                        </div>
+                    </div>
+                    <div class="service-card glass-card p-2 sm:p-3 md:p-4 rounded-lg sm:rounded-xl border-2 border-purple-200 min-h-[120px] sm:min-h-[140px] flex items-center justify-center" onclick="selectService(event, 'vaccination')">
+                        <div class="flex flex-col items-center text-center w-full space-y-1">
+                            <span class="material-icons service-icon text-purple-600 text-2xl sm:text-3xl md:text-4xl">vaccines</span>
+                            <h3 class="text-xs sm:text-sm md:text-base lg:text-lg font-semibold leading-tight" data-i18n="appt.service.vaccination">التطعيمات</h3>
+                            <p class="text-xs text-gray-600 service-desc hidden md:block" data-i18n="appt.service.vaccination.desc">برامج تطعيم كاملة</p>
+                            <p class="text-[10px] sm:text-xs font-bold service-duration"><span data-i18n="appt.duration">المدة</span>: 20<span data-i18n="appt.min">د</span></p>
+                        </div>
+                    </div>
+                    <div class="service-card glass-card p-2 sm:p-3 md:p-4 rounded-lg sm:rounded-xl border-2 border-purple-200 min-h-[120px] sm:min-h-[140px] flex items-center justify-center" onclick="selectService(event, 'surgery')">
+                        <div class="flex flex-col items-center text-center w-full space-y-1">
+                            <span class="material-icons service-icon text-purple-600 text-2xl sm:text-3xl md:text-4xl">local_hospital</span>
+                            <h3 class="text-xs sm:text-sm md:text-base lg:text-lg font-semibold leading-tight" data-i18n="appt.service.surgery">استشارة جراحية</h3>
+                            <p class="text-xs text-gray-600 service-desc hidden md:block" data-i18n="appt.service.surgery.desc">تقييم قبل الجراحة</p>
+                            <p class="text-[10px] sm:text-xs font-bold service-duration"><span data-i18n="appt.duration">المدة</span>: 45<span data-i18n="appt.min">د</span></p>
+                        </div>
+                    </div>
+                    <div class="service-card glass-card p-2 sm:p-3 md:p-4 rounded-lg sm:rounded-xl border-2 border-red-200 min-h-[120px] sm:min-h-[140px] flex items-center justify-center" onclick="selectService(event, 'emergency')">
+                        <div class="flex flex-col items-center text-center w-full space-y-1">
+                            <span class="material-icons service-icon text-red-600 text-2xl sm:text-3xl md:text-4xl">emergency</span>
+                            <h3 class="text-xs sm:text-sm md:text-base lg:text-lg font-semibold leading-tight" data-i18n="appt.service.emergency">رعاية الطوارئ</h3>
+                            <p class="text-xs text-gray-600 service-desc hidden md:block" data-i18n="appt.service.emergency.desc">رعاية طبية عاجلة</p>
+                            <p class="text-[10px] sm:text-xs font-bold text-red-600 service-duration"><span data-i18n="appt.call">اتصل</span>: <span dir="ltr">0669731744</span></p>
+                        </div>
+                    </div>
+                </div>
+                <input type="hidden" id="selectedService" name="service" required>
+                <button type="button" onclick="goToStep(2)" class="mt-8 w-full bg-purple-600 text-white py-4 rounded-full font-semibold text-lg hover:bg-purple-700 transition shadow-lg">
+                    <span data-i18n="appt.continue">متابعة إلى التاريخ والوقت</span> →
+                </button>
+            </div>
+
+            <!-- Step 2: Select Date & Time -->
+            <div id="step2" class="glass-card rounded-2xl p-4 sm:p-8 shadow-xl border border-purple-100 hidden">
+                <h2 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center">
+                    <span class="material-icons text-purple-600 mr-2 sm:mr-3 text-3xl sm:text-4xl">event</span>
+                    <span data-i18n="appt.select.datetime">اختر التاريخ والوقت</span>
+                </h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 md:gap-8 mb-6 sm:mb-8">
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-2" data-i18n="appt.select.date.label">اختر التاريخ</label>
+                        <input type="date" id="appointmentDate" name="date" required 
+                               class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-purple-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition"
+                               min="">
+                        <p id="fridayWarning" class="text-xs sm:text-sm text-red-600 mt-2 hidden" data-i18n="appt.closed.friday">⚠️ مغلق أيام الجمعة</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-2" data-i18n="appt.select.pettype">اختر نوع الحيوان</label>
+                        <select name="petType" required class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-purple-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition">
+                            <option value="" data-i18n="appt.choose.pettype">اختر نوع الحيوان</option>
+                            <option value="dog" data-i18n="appt.pet.dog">🐕 كلب</option>
+                            <option value="cat" data-i18n="appt.pet.cat">🐈 قطة</option>
+                            <option value="rabbit" data-i18n="appt.pet.rabbit">🐰 أرنب</option>
+                            <option value="cow" data-i18n="appt.pet.cow">🐄 بقرة</option>
+                            <option value="sheep" data-i18n="appt.pet.sheep">🐑 خروف</option>
+                            <option value="other" data-i18n="appt.pet.other">🐾 أخرى</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mb-6 sm:mb-8">
+                    <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-3 sm:mb-4" data-i18n="appt.available.slots">الأوقات المتاحة</label>
+                    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3">
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '08:00')">08:00 <span class="text-[9px] sm:text-[10px] md:text-xs">AM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '09:00')">09:00 <span class="text-[9px] sm:text-[10px] md:text-xs">AM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '10:00')">10:00 <span class="text-[9px] sm:text-[10px] md:text-xs">AM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '11:00')">11:00 <span class="text-[9px] sm:text-[10px] md:text-xs">AM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '12:00')">12:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '14:00')">02:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '15:00')">03:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '16:00')">04:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '17:00')">05:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '18:00')">06:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                        <button type="button" class="time-slot glass-card px-2 sm:px-3 md:px-4 py-2 sm:py-3 rounded-lg sm:rounded-xl border-2 border-purple-200 text-xs sm:text-sm md:text-base font-semibold hover:border-purple-600" onclick="selectTime(event, '19:00')">07:00 <span class="text-[9px] sm:text-[10px] md:text-xs">PM</span></button>
+                    </div>
+                    <input type="hidden" id="selectedTime" name="time" required>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4">
+                    <button type="button" onclick="goToStep(1)" class="w-full sm:flex-1 bg-gray-200 text-gray-700 py-3 sm:py-4 rounded-full font-semibold text-sm sm:text-base md:text-lg hover:bg-gray-300 transition flex items-center justify-center">
+                        ← <span data-i18n="appt.back" class="ml-1">رجوع</span>
+                    </button>
+                    <button type="button" onclick="goToStep(3)" class="w-full sm:flex-1 bg-purple-600 text-white py-3 sm:py-4 rounded-full font-semibold text-sm sm:text-base md:text-lg hover:bg-purple-700 transition shadow-lg flex items-center justify-center">
+                        <span data-i18n="appt.continue.info" class="mr-1">متابعة إلى معلوماتك</span> →
+                    </button>
+                </div>
+            </div>
+
+            <!-- Step 3: Owner & Pet Information -->
+            <div id="step3" class="glass-card rounded-2xl p-4 sm:p-8 shadow-xl border border-purple-100 hidden">
+                <h2 class="text-2xl sm:text-3xl font-bold text-gray-800 mb-4 sm:mb-6 flex items-center">
+                    <span class="material-icons text-purple-600 mr-2 sm:mr-3 text-3xl sm:text-4xl">person</span>
+                    <span data-i18n="appt.your.info">معلوماتك</span>
+                </h2>
+
+                <div class="space-y-4 sm:space-y-6">
+                    <!-- Owner Information -->
+                    <div class="bg-purple-50 rounded-lg sm:rounded-xl p-3 sm:p-6">
+                        <h3 class="text-base sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4" data-i18n="appt.owner.details">تفاصيل المالك</h3>
+                        <div class="space-y-3 sm:space-y-4">
+                            <!-- Full Name -->
+                            <div>
+                                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2"><span data-i18n="appt.full.name">الاسم الكامل</span> *</label>
+                                <input type="text" name="ownerName" required 
+                                       class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-purple-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                       placeholder="John Doe">
+                            </div>
+                            <!-- Phone & Email -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                <div>
+                                    <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2"><span data-i18n="appt.phone.number">رقم الهاتف</span> *</label>
+                                    <input type="tel" name="phone" required 
+                                           class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-purple-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                           placeholder="0612345678">
+                                </div>
+                                <div>
+                                    <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2"><span data-i18n="appt.email.address">عنوان البريد الإلكتروني</span> *</label>
+                                    <input type="email" name="email" required 
+                                           class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-purple-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                           placeholder="john@example.com">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pet Information -->
+                    <div class="bg-blue-50 rounded-lg sm:rounded-xl p-3 sm:p-6">
+                        <h3 class="text-base sm:text-xl font-semibold text-gray-800 mb-3 sm:mb-4" data-i18n="appt.pet.details">تفاصيل الحيوان</h3>
+                        <div class="space-y-3 sm:space-y-4">
+                            <!-- Pet Name -->
+                            <div>
+                                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2"><span data-i18n="appt.pet.name.label">اسم الحيوان</span> *</label>
+                                <input type="text" name="petName" required 
+                                       class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-blue-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                       placeholder="Max">
+                            </div>
+                            <!-- Age & Weight -->
+                            <div class="grid grid-cols-2 gap-2 sm:gap-3">
+                                <div>
+                                    <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2" data-i18n="appt.pet.age.label">عمر الحيوان</label>
+                                    <input type="text" name="age" 
+                                           class="w-full px-2 sm:px-3 py-2 sm:py-3 text-sm sm:text-base border-2 border-blue-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                           placeholder="2 years">
+                                </div>
+                                <div>
+                                    <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2" data-i18n="appt.pet.weight.label">الوزن</label>
+                                    <input type="text" name="weight" 
+                                           class="w-full px-2 sm:px-3 py-2 sm:py-3 text-sm sm:text-base border-2 border-blue-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                           placeholder="15 kg">
+                                </div>
+                            </div>
+                            <!-- Breed -->
+                            <div>
+                                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2" data-i18n="appt.pet.breed.label">السلالة</label>
+                                <input type="text" name="breed" 
+                                       class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-blue-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                       placeholder="Golden Retriever">
+                            </div>
+                            <!-- Notes -->
+                            <div>
+                                <label class="block text-xs sm:text-sm font-semibold text-gray-700 mb-1 sm:mb-2" data-i18n="appt.additional.notes">ملاحظات إضافية</label>
+                                <textarea name="notes" rows="2" 
+                                          class="w-full px-3 sm:px-4 py-2 sm:py-3 text-sm sm:text-base border-2 border-blue-200 rounded-lg sm:rounded-xl focus:border-purple-600 transition shadow-sm"
+                                          placeholder="Any special concerns..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col-reverse sm:flex-row gap-3 sm:gap-4 mt-6 sm:mt-8">
+                    <button type="button" onclick="goToStep(2)" class="w-full sm:flex-1 bg-gray-200 text-gray-700 py-3 sm:py-4 rounded-full font-semibold text-sm sm:text-base md:text-lg hover:bg-gray-300 transition flex items-center justify-center">
+                        ← <span data-i18n="appt.back" class="ml-1">رجوع</span>
+                    </button>
+                    <button type="submit" class="w-full sm:flex-1 bg-gradient-to-r from-purple-600 to-purple-700 text-white py-3 sm:py-4 rounded-full font-semibold text-sm sm:text-base md:text-lg hover:from-purple-700 hover:to-purple-800 transition shadow-xl flex items-center justify-center">
+                        <span class="material-icons align-middle mr-2 text-base sm:text-xl">check_circle</span>
+                        <span data-i18n="appt.confirm.appointment">تأكيد الموعد</span>
+                    </button>
+                </div>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50 p-4">
+        <div class="glass-card rounded-3xl p-8 max-w-md w-full shadow-2xl border border-purple-100 text-center">
+            <div class="bg-green-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+                <span class="material-icons text-green-600 text-5xl">check_circle</span>
+            </div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-4" data-i18n="appt.appointment.confirmed">تم تأكيد الموعد!</h2>
+            <p id="confirmationMessage" class="text-gray-600 mb-6" data-i18n="appt.confirmation.message">تم حجز موعدك بنجاح. تم إرسال رسالة تأكيد إلى بريدك الإلكتروني.</p>
+            <div class="bg-purple-50 rounded-xl p-4 mb-6" style="text-align: inherit;">
+                <p class="text-sm text-gray-600 mb-1" data-i18n="appt.appointment.details">تفاصيل الموعد:</p>
+                <p id="confirmationDetails" class="font-semibold text-gray-800"></p>
+            </div>
+            <div id="githubNote" class="bg-blue-50 rounded-xl p-4 mb-4 text-sm text-blue-800 hidden">
+                <p class="font-semibold mb-1">📝 Demo Mode</p>
+                <p>This is a preview. For full functionality, please call: <a href="tel:0669731744" class="font-bold underline" dir="ltr">0669731744</a></p>
+            </div>
+            <a href="index.html" class="inline-block w-full bg-purple-600 text-white py-3 rounded-full font-semibold hover:bg-purple-700 transition">
+                <span data-i18n="appt.back.home">العودة للرئيسية</span>
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Firebase when page loads
+        if (typeof firebase !== 'undefined' && window.firebaseDB) {
+            window.firebaseDB.init();
+            console.log('🔥 Firebase initialized for appointment booking');
+        }
+        
+        // Set minimum date to today
+        document.getElementById('appointmentDate').min = new Date().toISOString().split('T')[0];
+
+        // Show Friday warning and disable Fridays
+        document.getElementById('appointmentDate').addEventListener('input', function(e) {
+            const fridayWarning = document.getElementById('fridayWarning');
+            const date = new Date(e.target.value);
+            
+            if (date.getDay() === 5) { // Friday
+                fridayWarning.classList.remove('hidden');
+                alert('We are closed on Fridays. Please select another day.');
+                e.target.value = '';
+            } else {
+                fridayWarning.classList.add('hidden');
+            }
+        });
+
+        function selectService(e, service) {
+            // Remove selection from all service cards
+            document.querySelectorAll('.service-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            // Add selection to clicked card
+            e.currentTarget.classList.add('selected');
+            document.getElementById('selectedService').value = service;
+        }
+
+        function selectTime(e, time) {
+            // Remove selection from all time slots
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('selected');
+            });
+            // Add selection to clicked slot
+            e.currentTarget.classList.add('selected');
+            document.getElementById('selectedTime').value = time;
+        }
+
+        function goToStep(step) {
+            // Validate current step before proceeding
+            if (step === 2) {
+                if (!document.getElementById('selectedService').value) {
+                    alert('Please select a service first');
+                    return;
+                }
+            }
+            if (step === 3) {
+                if (!document.getElementById('appointmentDate').value || !document.getElementById('selectedTime').value) {
+                    alert('Please select date and time');
+                    return;
+                }
+            }
+
+            // Hide all steps
+            document.getElementById('step1').classList.add('hidden');
+            document.getElementById('step2').classList.add('hidden');
+            document.getElementById('step3').classList.add('hidden');
+
+            // Show selected step
+            document.getElementById('step' + step).classList.remove('hidden');
+
+            // Update progress indicators
+            for (let i = 1; i <= 3; i++) {
+                const indicator = document.getElementById('step' + i + '-indicator');
+                if (i < step) {
+                    indicator.classList.remove('step-active', 'step-inactive');
+                    indicator.classList.add('step-completed');
+                } else if (i === step) {
+                    indicator.classList.remove('step-completed', 'step-inactive');
+                    indicator.classList.add('step-active');
+                } else {
+                    indicator.classList.remove('step-active', 'step-completed');
+                    indicator.classList.add('step-inactive');
+                }
+            }
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Handle form submission
+        document.getElementById('appointmentForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            console.log('Form submitted!');
+            
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData);
+            
+            console.log('Form data collected:', data);
+            
+            // Validate required fields
+            if (!data.service) {
+                alert('Please select a service');
+                return;
+            }
+            if (!data.date || !data.time) {
+                alert('Please select date and time');
+                return;
+            }
+            if (!data.ownerName || !data.phone || !data.email) {
+                alert('Please fill in owner information');
+                return;
+            }
+            if (!data.petName || !data.petType) {
+                alert('Please fill in pet information');
+                return;
+            }
+            
+            // Get service name
+            const serviceNames = {
+                'consultation': 'General Consultation',
+                'vaccination': 'Vaccination',
+                'surgery': 'Surgery Consultation',
+                'emergency': 'Emergency Care'
+            };
+            
+            try {
+                console.log('Sending to API...');
+                // Save to backend
+                const result = await api.createAppointment(data);
+                console.log('API response:', result);
+                
+                if (result.success) {
+                    // Show confirmation
+                    const details = `
+                        <strong>Service:</strong> ${serviceNames[data.service]}<br>
+                        <strong>Date:</strong> ${data.date}<br>
+                        <strong>Time:</strong> ${data.time}<br>
+                        <strong>Pet:</strong> ${data.petName} (${data.petType})
+                    `;
+                    document.getElementById('confirmationDetails').innerHTML = details;
+                    
+                    // Show GitHub note if not on localhost
+                    const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                    const githubNote = document.getElementById('githubNote');
+                    const confirmMessage = document.getElementById('confirmationMessage');
+                    
+                    if (!isLocalhost) {
+                        githubNote.classList.remove('hidden');
+                        confirmMessage.textContent = 'Your appointment request has been recorded. Please call to confirm.';
+                    }
+                    
+                    document.getElementById('successModal').classList.remove('hidden');
+                    document.getElementById('successModal').classList.add('flex');
+                    
+                    console.log('Appointment saved:', result.appointment);
+                } else {
+                    console.error('Server error:', result.error);
+                    alert('Error saving appointment: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+                
+                // Check if we're on GitHub Pages or localhost
+                const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+                
+                if (isLocalhost) {
+                    alert('Error connecting to server: ' + error.message + '\n\nMake sure the backend server is running:\ncd server\nnpm start');
+                } else {
+                    alert('Error: ' + error.message);
+                }
+            }
+        });
+        
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('active');
+        }
+    </script>
+
+</body>
+</html>

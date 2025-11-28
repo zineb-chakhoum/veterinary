@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Appointment Submission</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        button { padding: 10px 20px; font-size: 16px; cursor: pointer; margin: 10px 0; }
+        .success { color: green; }
+        .error { color: red; }
+        pre { background: #f4f4f4; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>Test Appointment Submission</h1>
+    
+    <button onclick="testCreateAppointment()">Submit Test Appointment</button>
+    <button onclick="testGetAppointments()">Get All Appointments</button>
+    
+    <div id="result"></div>
+
+    <script src="js/api.js"></script>
+    <script>
+        async function testCreateAppointment() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Creating test appointment...</p>';
+            
+            const testData = {
+                service: 'consultation',
+                date: '2025-12-15',
+                time: '14:00',
+                ownerName: 'John Doe',
+                phone: '0612345678',
+                email: 'john@example.com',
+                petName: 'Buddy',
+                petType: 'dog',
+                age: '3 years',
+                breed: 'Golden Retriever',
+                weight: '25 kg',
+                notes: 'Test appointment'
+            };
+            
+            try {
+                console.log('Sending appointment data:', testData);
+                const result = await api.createAppointment(testData);
+                console.log('Server response:', result);
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <h2 class="success">✓ Appointment Created Successfully!</h2>
+                        <p><strong>Appointment Number:</strong> ${result.appointment.appointmentNumber}</p>
+                        <p><strong>Owner:</strong> ${result.appointment.ownerName}</p>
+                        <p><strong>Pet:</strong> ${result.appointment.petName} (${result.appointment.petType})</p>
+                        <p><strong>Date/Time:</strong> ${result.appointment.date} at ${result.appointment.time}</p>
+                        <h3>Full Response:</h3>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h2 class="error">Server Error</h2>
+                        <p>${result.error}</p>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <h2 class="error">✗ Connection Failed</h2>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                    <p><strong>Type:</strong> ${error.name}</p>
+                    <p>Make sure the server is running on http://localhost:3000</p>
+                    <p>Check browser console for details (Press F12)</p>
+                `;
+            }
+        }
+        
+        async function testGetAppointments() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>Fetching appointments...</p>';
+            
+            try {
+                const result = await api.getAllAppointments();
+                console.log('Appointments:', result);
+                
+                if (result.success) {
+                    resultDiv.innerHTML = `
+                        <h2 class="success">✓ Found ${result.appointments.length} Appointments</h2>
+                        <pre>${JSON.stringify(result, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h2 class="error">Server Error</h2>
+                        <p>${result.error}</p>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `
+                    <h2 class="error">✗ Connection Failed</h2>
+                    <p><strong>Error:</strong> ${error.message}</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
